@@ -27,15 +27,45 @@ GitLab + Kubernetes DevOps control plane for DeepSeek Harness (DSH): AI tools, w
 
 ## Installation
 
-**🚀 Recommended: Local Checkout Method (No npm dependency issues)**
+> The known missing `@deepseek-ai/dsh-type-meta` package on npm ([discussion #410](https://github.com/deepseek-ai/deepseek-harness/discussions/410), [#984](https://github.com/deepseek-ai/deepseek-harness/discussions/984)) only breaks bare installs of `@deepseek-ai/dsh-tools` via the `latest` tag (0.0.1-rc.1) — this plugin pins the 0.2.2-rc.5 line, whose dependency closure does not include it. **Installing from GitHub and from a Release tarball are both verified working**; the npm method becomes available once the plugin is published.
 
-Due to a known issue with `@deepseek-ai/dsh-type-meta` missing from npm, the **local checkout method is the most reliable way** to install this plugin. See [GitHub discussion #410](https://github.com/deepseek-ai/deepseek-harness/discussions/410) and [discussion #984](https://github.com/deepseek-ai/deepseek-harness/discussions/984).
+### Method 1: Install from GitHub (Simplest ✅)
 
----
+```sh
+dsh plugin --profile web add https://github.com/Jackson-chen97/dsh-devops.git
+```
 
-### Method 1: Complete Setup Guide (Recommended ✅)
+One command handles cloning, dependency install, and bundle registration. Then jump to "Configure DevOps Settings" below.
 
-This guide walks you through cloning the repository and installing it locally.
+### Method 2: Offline Install from a Release Tarball
+
+For environments without access to the npm registry:
+
+1. Download the `jacksonchen-dsh-devops-<version>.tgz` for your version from the [Releases page](https://github.com/Jackson-chen97/dsh-devops/releases)
+2. Install it into the DSH profile:
+
+```sh
+dsh plugin --profile web add "~/Downloads/jacksonchen-dsh-devops-0.3.6.tgz"
+```
+
+Or edit the profile's `package.json` directly (declare it in BOTH `dependencies` and `dsh.profile.bundles`; the path can be absolute or relative to the profile):
+
+```json
+{
+  "dependencies": {
+    "@jacksonchen/dsh-devops": "file:D:/tools/jacksonchen-dsh-devops-0.3.6.tgz"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": ["@jacksonchen/dsh-devops"]
+    }
+  }
+}
+```
+
+> The tarball ships the prebuilt `lib/` and `cordis.patch.yml`; the plugin's peer dependencies (cordis / dsh-tools / react) are provided by the DSH host itself, so the install does not need the npm registry.
+
+### Method 3: Local Checkout (Recommended for Development, Hot Reload)
 
 #### Step 1: Clone the Repository
 
@@ -84,48 +114,39 @@ dsh --profile web
 The browser should open the WebUI automatically (default http://127.0.0.1:3080/).
 
 > The plugin ships its own `cordis.patch.yml`, which is applied automatically as a bundle
-> layer (including the connection-service dependency patch for DSH 0.1.5) — you do **not**
-> need to insert the plugin entry into the profile's `cordis.patch.yml` manually.
+> layer — you do **not** need to insert the plugin entry into the profile's `cordis.patch.yml`
+> manually. On DSH >= 0.2.1 the host's own patches already provide the `connection` service
+> row the plugin needs, so the bundle only inserts the plugin entry.
 
-#### Step 4: Configure DevOps Settings
+### Why Local Checkout?
+
+✅ **Fully offline** - Clone and go; no pnpm registry needed, and the `dsh-type-meta` issue is entirely irrelevant  
+✅ **Install without building** - The checkout ships `lib/` built by tsdown (host ESM + web client CJS)  
+✅ **Hot reload support** - Re-run `pnpm build` after changing src/, restart DSH, done  
+
+### npm (After Publishing)
+
+The plugin is not yet on npm; once published:
+
+```sh
+dsh plugin --profile web add @jacksonchen/dsh-devops
+```
+
+Equivalent pnpm command in the profile directory:
+
+```sh
+cd ~/.dsh/profiles/web
+pnpm add @jacksonchen/dsh-devops
+```
+
+---
+
+### Configure DevOps Settings (Common to All Methods)
 
 1. Open DSH Settings → DevOps tab
 2. Click "+ Add server" to fill in GitLab info (Base URL + Token) and test the connection
 3. Click "+ Add config file" to fill in a kubeconfig path and test the connection
 4. Save and return to the dashboard
-
----
-
-### Why Local Checkout?
-
-✅ **Works offline** - No pnpm registry needed  
-✅ **Bypasses dependency issues** - The `dsh-type-meta` problem is avoided  
-✅ **Install without building** - The checkout ships `lib/` built by tsdown (host ESM + web client CJS)  
-✅ **Hot reload support** - Re-run `pnpm build` after changing src/, restart DSH, done  
-
----
-
-### Other Methods (For Reference Only)
-
-Once the `dsh-type-meta` issue is resolved by maintainers, you can use these traditional methods:
-
-**From npm (after publishing):**
-```sh
-dsh plugin --profile web add @jacksonchen/dsh-devops
-```
-
-**From GitHub:**
-```sh
-dsh plugin --profile web add https://github.com/Jackson-chen97/dsh-devops.git
-```
-
-Equivalent pnpm commands in the profile directory:
-
-```sh
-cd ~/.dsh/profiles/web
-pnpm add @jacksonchen/dsh-devops       # npm (once published)
-pnpm add https://github.com/Jackson-chen97/dsh-devops.git  # GitHub
-```
 
 ## Usage
 
@@ -292,6 +313,7 @@ src/
 
 ## Requirements
 
+- DeepSeek Harness ≥ 0.2.1 (tested on 0.2.2-rc.5; the plugin's `cordis.patch.yml` only inserts the plugin entry on these versions)
 - Node.js ≥ 20 (native `fetch`, ESM; development builds need ≥ 22)
 - GitLab ≥ 16.0 (MR Approvals API)
 - Kubernetes API ≥ 1.25 (apps/v1)

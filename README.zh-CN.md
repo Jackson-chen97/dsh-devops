@@ -27,15 +27,45 @@
 
 ## 安装
 
-**🚀 推荐方式：完整本地目录安装流程（无需 npm 依赖）**
+> 已知 `@deepseek-ai/dsh-type-meta` 包在 npm 缺失（[discussion #410](https://github.com/deepseek-ai/deepseek-harness/discussions/410)、[#984](https://github.com/deepseek-ai/deepseek-harness/discussions/984)），但它只影响按 `latest` 标签裸装 `@deepseek-ai/dsh-tools`（0.0.1-rc.1）的解析路径——本插件 pin 在 0.2.2-rc.5 线，依赖闭包不含该包。**GitHub 安装与 Release tarball 安装均已实测可用**；npm 安装待插件发布后启用。
 
-由于已知 `@deepseek-ai/dsh-type-meta` 包在 npm 上缺失的问题，**完整的本地目录安装是目前最可靠的安装方式**。详见 [GitHub discussion #410](https://github.com/deepseek-ai/deepseek-harness/discussions/410) 和 [discussion #984](https://github.com/deepseek-ai/deepseek-harness/discussions/984)。
+### 方法一：GitHub 安装（最简单 ✅）
 
----
+```sh
+dsh plugin --profile web add https://github.com/Jackson-chen97/dsh-devops.git
+```
 
-### 方法一：完整设置指南（强烈推荐 ✅）
+一条命令完成克隆、依赖安装与 bundle 注册，完成后直接进行下方「配置 DevOps 设置」。
 
-本指南将带你一步步完成克隆仓库和本地安装的全过程。
+### 方法二：Release tarball 离线安装
+
+适合无法访问 npm registry 的环境：
+
+1. 从 [Releases 页面](https://github.com/Jackson-chen97/dsh-devops/releases) 下载对应版本的 `jacksonchen-dsh-devops-<version>.tgz`
+2. 安装到 DSH Profile：
+
+```sh
+dsh plugin --profile web add "~/Downloads/jacksonchen-dsh-devops-0.3.6.tgz"
+```
+
+或直接编辑 profile 的 `package.json`（`dependencies` 与 `dsh.profile.bundles` 两处同时声明，路径支持绝对路径或相对 profile 的路径）：
+
+```json
+{
+  "dependencies": {
+    "@jacksonchen/dsh-devops": "file:D:/tools/jacksonchen-dsh-devops-0.3.6.tgz"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": ["@jacksonchen/dsh-devops"]
+    }
+  }
+}
+```
+
+> tarball 内已含预构建的 `lib/` 与 `cordis.patch.yml`；插件的 peer 依赖（cordis / dsh-tools / react）由 DSH 宿主本身提供，安装不需要访问 npm registry。
+
+### 方法三：本地目录安装（开发推荐，支持热重载）
 
 #### 步骤 1: 克隆仓库
 
@@ -86,48 +116,39 @@ dsh --profile web
 
 浏览器应自动打开 WebUI（默认 http://127.0.0.1:3080/）。
 
-> 插件自带的 `cordis.patch.yml` 会作为 bundle 层自动挂载（含 DSH 0.1.5 的 connection 服务依赖补丁），
-> **无需**再向 profile 的 `cordis.patch.yml` 手动插入插件条目。
-
-#### 步骤 4: 配置 DevOps 设置
-
-1. 打开 DSH 设置 → DevOps 页签
-2. 点击「+ 添加服务器」填写 GitLab 信息（Base URL + Token）并测试连接
-3. 点击「+ 添加配置文件」填写 kubeconfig 路径并测试连接
-4. 保存并返回监控台
-
----
+> 插件自带的 `cordis.patch.yml` 会作为 bundle 层自动挂载，**无需**再向 profile 的
+> `cordis.patch.yml` 手动插入插件条目。DSH >= 0.2.1 的宿主补丁已提供插件所需的
+> `connection` 服务行，因此该 bundle 只插入插件条目本身。
 
 ### 为什么选择本地目录？
 
-✅ **离线可用** - 无需 pnpm registry  
-✅ **绕过依赖问题** - 避免了 `dsh-type-meta` 的缺失问题  
+✅ **完全离线** - 克隆即用，不依赖 pnpm registry，`dsh-type-meta` 问题完全无关  
 ✅ **免构建安装** - 仓库内 lib/ 由 tsdown 预构建（Node ESM host + 浏览器 CJS client），克隆即可加载  
 ✅ **支持热重载** - 修改 src/ 后执行 `pnpm build`，重启 DSH 立即生效  
 
----
+### npm 安装（待发布）
 
-### 其他方式（仅供参考）
+插件尚未发布到 npm；发布后可用：
 
-待 maintainer 修复 `dsh-type-meta` 问题后，可使用这些传统方式：
-
-**从 npm 安装（发布后）：**
 ```sh
 dsh plugin --profile web add @jacksonchen/dsh-devops
-```
-
-**从 GitHub 安装：**
-```sh
-dsh plugin --profile web add https://github.com/Jackson-chen97/dsh-devops.git
 ```
 
 等价的 pnpm 命令（在 profile 目录操作）：
 
 ```sh
 cd ~/.dsh/profiles/web
-pnpm add @jacksonchen/dsh-devops       # npm（发布后）
-pnpm add https://github.com/Jackson-chen97/dsh-devops.git  # GitHub
+pnpm add @jacksonchen/dsh-devops
 ```
+
+---
+
+### 配置 DevOps 设置（所有安装方式通用）
+
+1. 打开 DSH 设置 → DevOps 页签
+2. 点击「+ 添加服务器」填写 GitLab 信息（Base URL + Token）并测试连接
+3. 点击「+ 添加配置文件」填写 kubeconfig 路径并测试连接
+4. 保存并返回监控台
 
 ## 使用
 
@@ -293,6 +314,7 @@ src/
 
 ## 环境要求
 
+- DeepSeek Harness ≥ 0.2.1（已在 0.2.2-rc.5 实测；这些版本下插件的 `cordis.patch.yml` 只插入插件条目）
 - Node.js ≥ 20（原生 `fetch`、ESM；开发构建需 ≥ 22）
 - GitLab ≥ 16.0（MR Approvals API）
 - Kubernetes API ≥ 1.25（apps/v1）

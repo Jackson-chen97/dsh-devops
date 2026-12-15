@@ -1,5 +1,20 @@
 # 变更记录 / Changelog
 
+## v0.3.10 — 适配 DSH 0.2.2-rc.5：移除冲突的 connection 补丁行
+
+### 问题
+- 宿主升级到 DSH 0.2.2-rc.5（dsh-tools 0.2.2-rc.5 / cordis 4.1.0 / schemastery 3.19.0）后，插件 `cordis.patch.yml` 里的 `connection` 补丁行（v0.1.5 遗留的 `inject: [webRuntime, webServer]`）与新宿主不兼容：0.2.x 的 `connection` 基线已改为 `inject: [webStartup]`，且其 `trustedHosts` 配置在逐行整体替换语义下会被该补丁行覆盖丢失。
+- 该行还会按 id 命中 dsh-desktop 自己的 `connection` 基线行，用 Web 宿主的服务名覆盖桌面宿主基线，是 v0.3.9 桌面启动失败的根因。
+
+### 修复
+- **删除 `cordis.patch.yml` 的整个 `connection` 补丁行**，只保留插件 insert 条目。DSH >= 0.2.1 各 surface 自带补丁已提供正确的 `connection` 行（`inject: [webStartup]` + 强制的 `trustedHosts`），插件无需再声明。插件 host 在 `apply()` 中自行挂载 `/dsh-devops-read|write`，不依赖该行。
+- 依赖对齐：devDependencies `@deepseek-ai/dsh-tools` 与宿主一致 pin 到 `0.2.2-rc.5`；`@deepseek-ai/cordis` `^4.1.0`；`@deepseek-ai/schemastery` `^3.19.0`。
+- README（中英）兼容性说明更新：不再声称插件注入 connection 服务依赖补丁。
+
+### 测试
+- `pnpm verify` 全绿（typecheck + tsdown 双段构建 + vitest 125 例）。
+- 用 App 内置 DSH 0.2.2-rc.5 以 `--profile web --port 8123` 启动，浏览器实测：侧边栏 DevOps 入口、设置 → DevOps 向导正常挂载；`/dsh-devops-read/*` 全部返回 200；console 无错误。dsh-desktop 未改动、未受影响。
+
 ## v0.3.9 — 桌面宿主兼容：RPC 通道可注册（设置/仪表盘恢复取数）
 
 ### 问题

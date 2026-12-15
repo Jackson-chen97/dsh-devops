@@ -1,11 +1,13 @@
 # Mount the DevOps plugin into a DSH profile.
 #
-# Connection's generic RPC registry mounts routes in its owning Context, but
-# DSH 0.1.5's Web profile omits these dependencies from that service's scope
-# — patch it so plugin RPC channels (connection.rpc.handle) can register.
-- id: connection
-  inject: [webRuntime, webServer]
-
+# DSH >= 0.2.1's own surface patches already provide the `connection` service
+# row that plugin RPC channels need (inject: [webStartup] + the mandatory
+# trustedHosts config). This bundle must NOT restate that row: a patch replaces
+# the matched row's whole `config` (never deep-merged), so the old
+# inject: [webRuntime, webServer] restatement both lost the required
+# trustedHosts and overrode dsh-desktop's own connection row, breaking its
+# startup. The plugin host mounts /dsh-devops-read|write itself in apply(), so
+# only the insert below is needed here.
 - insert:
     # All config sections are optional: the plugin loads clean when unconfigured
     # and is configured later from Settings → DevOps (stored in
